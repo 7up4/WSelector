@@ -1635,10 +1635,23 @@ class WSelectorApp(Adw.Application):
         
     def get_wallpapers_dir(self):
         """Get the wallpapers directory in user's Pictures folder"""
-        # Get user's home directory
-        home_dir = os.path.expanduser("~")
-        # Create path to Pictures/WSelector folder
-        return os.path.join(home_dir, "Pictures", "WSelector")
+        # Try to get pictures directory from env variable
+        pictures_dir = os.environ.get("XDG_PICTURES_DIR")
+        if not pictures_dir:
+            try:
+                # Try to get pictures directory using xdg-user-dir
+                pictures_dir = subprocess.check_output(
+                    ["xdg-user-dir", "PICTURES"],
+                    text=True
+                ).strip()
+            except (subprocess.CalledProcessError, FileNotFoundError) as e:
+                logger.warning("xdg-user-dir failed, fallback to ~/Pictures: %s", e)
+                # Get user's home directory
+                home_dir = os.path.expanduser("~")
+                # Create path to ~/Pictures folder
+                pictures_dir = os.path.join(home_dir, "Pictures")
+
+        return os.path.join(pictures_dir, "WSelector")
         
     def get_screen_resolution(self):
         """Get the user's screen resolution"""
